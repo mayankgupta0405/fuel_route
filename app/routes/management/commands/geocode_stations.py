@@ -3,12 +3,11 @@ from typing import Optional, Tuple
 
 import requests
 from django.core.management.base import BaseCommand
+from routes.models import FuelStation
 from uszipcode import SearchEngine
 
-from routes.models import FuelStation
-
 _session = requests.Session()
-_session.headers.update({'User-Agent': 'FuelRoute/1.0 (geocoder setup)'})
+_session.headers.update({"User-Agent": "FuelRoute/1.0 (geocoder setup)"})
 
 _search = SearchEngine()
 
@@ -28,14 +27,14 @@ def _lookup_nominatim(city: str, state: str) -> Optional[Tuple[float, float]]:
     query = f"{city}, {state}, USA"
     try:
         resp = _session.get(
-            'https://nominatim.openstreetmap.org/search',
-            params={'q': query, 'countrycodes': 'us', 'format': 'json', 'limit': 1},
+            "https://nominatim.openstreetmap.org/search",
+            params={"q": query, "countrycodes": "us", "format": "json", "limit": 1},
             timeout=10,
         )
         resp.raise_for_status()
         data = resp.json()
         if data:
-            return (float(data[0]['lat']), float(data[0]['lon']))
+            return (float(data[0]["lat"]), float(data[0]["lon"]))
     except Exception:
         pass
     time.sleep(1.0)
@@ -43,22 +42,24 @@ def _lookup_nominatim(city: str, state: str) -> Optional[Tuple[float, float]]:
 
 
 class Command(BaseCommand):
-    help = 'Geocode fuel stations using offline city lookup (uszipcode) with Nominatim fallback'
+    help = "Geocode fuel stations using offline city lookup (uszipcode) with Nominatim fallback"
 
     def add_arguments(self, parser):
         parser.add_argument(
-            '--limit', type=int, default=None,
-            help='Max number of stations to geocode (for partial/test runs)',
+            "--limit",
+            type=int,
+            default=None,
+            help="Max number of stations to geocode (for partial/test runs)",
         )
 
     def handle(self, *args, **options):
-        limit = options['limit']
+        limit = options["limit"]
         qs = FuelStation.objects.filter(geocoded=False)
         if limit:
             qs = qs[:limit]
 
         total = qs.count()
-        self.stdout.write(f'Geocoding {total} stations (offline city lookup + Nominatim fallback)...')
+        self.stdout.write(f"Geocoding {total} stations (offline city lookup + Nominatim fallback)...")
 
         success = 0
         failed = 0
@@ -76,18 +77,18 @@ class Command(BaseCommand):
                 station.latitude = coords[0]
                 station.longitude = coords[1]
                 station.geocoded = True
-                station.save(update_fields=['latitude', 'longitude', 'geocoded'])
+                station.save(update_fields=["latitude", "longitude", "geocoded"])
                 success += 1
             else:
                 failed += 1
-                self.stdout.write(f'  NO RESULT [{station.opis_id}] {station.city}, {station.state}')
+                self.stdout.write(f"  NO RESULT [{station.opis_id}] {station.city}, {station.state}")
 
             if (i + 1) % 500 == 0:
-                self.stdout.write(f'  Progress: {i + 1}/{total}')
+                self.stdout.write(f"  Progress: {i + 1}/{total}")
 
         self.stdout.write(
             self.style.SUCCESS(
-                f'Done. Geocoded: {success}, Failed: {failed} '
-                f'(offline: {success - used_nominatim}, nominatim fallback: {used_nominatim})'
+                f"Done. Geocoded: {success}, Failed: {failed} "
+                f"(offline: {success - used_nominatim}, nominatim fallback: {used_nominatim})"
             )
         )

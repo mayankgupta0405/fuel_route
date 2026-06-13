@@ -1,8 +1,8 @@
-import math
 import os
+
 import django
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'fuel_route.settings')
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "fuel_route.settings")
 django.setup()
 
 from routes.services.fuel_planner import _haversine_miles, _meters_to_miles
