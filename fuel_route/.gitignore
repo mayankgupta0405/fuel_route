@@ -1,0 +1,12 @@
+# Django
+*.pyc
+__pycache__/
+db.sqlite3
+staticfiles/
+
+# Data files (never commit raw CSV data)
+data/
+
+# Env
+.env
+*.env
